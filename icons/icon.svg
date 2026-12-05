@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" rx="225" fill="#1f2937"/>
+  <rect x="232" y="250" width="560" height="550" rx="70" fill="#ffffff"/>
+  <path d="M302 250h420a70 70 0 0 1 70 70v80H232v-80a70 70 0 0 1 70-70z" fill="#dc2626"/>
+  <rect x="350" y="195" width="44" height="115" rx="22" fill="#e5e7eb"/>
+  <rect x="630" y="195" width="44" height="115" rx="22" fill="#e5e7eb"/>
+  <text x="512" y="560" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="190" fill="#111827" text-anchor="middle" dominant-baseline="central">EXP</text>
+  <rect x="292" y="680" width="99.5" height="60" rx="18" fill="#16a34a"/>
+  <rect x="405.5" y="680" width="99.5" height="60" rx="18" fill="#eab308"/>
+  <rect x="519" y="680" width="99.5" height="60" rx="18" fill="#ea580c"/>
+  <rect x="632.5" y="680" width="99.5" height="60" rx="18" fill="#dc2626"/>
+</svg>
