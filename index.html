@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>유통기한 관리</title>
+<title>Expiry Manager</title>
 <meta name="theme-color" content="#1f2937">
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -17,7 +17,7 @@
     --ink:#111827; --muted:#6b7280; --line:#e5e7eb; --bg:#f3f4f6;
   }
   *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:var(--bg);color:var(--ink)}
+  body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink)}
   header{background:#1f2937;color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
   header h1{font-size:18px;margin:0;flex:1}
   header .today{font-size:13px;opacity:.8}
@@ -27,22 +27,20 @@
   button.danger{background:var(--red);color:#fff}
   button:hover{filter:brightness(.95)}
   input,select,textarea{font:inherit;padding:9px 10px;border:1px solid #d1d5db;border-radius:8px;width:100%;background:#fff}
-  .card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.06);margin-bottom:12px}
 
   /* dashboard */
-  .dash{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:12px}
-  .tile{border-radius:12px;padding:10px;text-align:center;cursor:pointer;border:3px solid transparent;background:#fff}
+  .dash{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:12px}
+  .tile{border-radius:12px;padding:10px 4px;text-align:center;cursor:pointer;border:3px solid transparent;background:#fff}
   .tile .n{font-size:26px;font-weight:700}
   .tile .l{font-size:12px}
   .tile.active{border-color:#1f2937}
-  .t-all{background:#fff}
   .t-expired{background:var(--black-bg);color:var(--black)}
   .t-lastmonth{background:var(--red);color:#fff}
   .t-red{background:var(--red-bg);color:var(--red)}
   .t-orange{background:var(--orange-bg);color:var(--orange)}
   .t-yellow{background:var(--yellow-bg);color:var(--yellow)}
   .t-green{background:var(--green-bg);color:var(--green)}
-  @media(max-width:700px){.dash{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:700px){.dash{grid-template-columns:repeat(4,1fr)}}
 
   .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
   .toolbar input{flex:1;min-width:160px}
@@ -50,6 +48,8 @@
   /* list */
   .item{display:flex;align-items:stretch;background:#fff;border-radius:12px;margin-bottom:8px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.06);cursor:pointer}
   .item .bar{width:10px;flex:none}
+  .item .thumb{width:64px;flex:none;display:flex;align-items:center;justify-content:center;padding:6px 0 6px 8px}
+  .item .thumb img{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
   .item .body{flex:1;padding:10px 12px;min-width:0}
   .item .name{font-weight:700;font-size:16px}
   .item .meta{font-size:13px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -83,11 +83,17 @@
   #reader{width:100%;min-height:60px}
   .barcode-box{text-align:center;margin:8px 0}
   .barcode-box svg{max-width:100%;height:auto}
+  .photo-box{display:flex;gap:10px;align-items:center}
+  .photo-prev{width:96px;height:96px;border-radius:10px;border:2px dashed #d1d5db;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;text-align:center;overflow:hidden;flex:none;cursor:pointer;background:#fafafa}
+  .photo-prev img{width:100%;height:100%;object-fit:cover}
+  .photo-btns{display:flex;flex-direction:column;gap:6px;flex:1}
+  #viewer .box{max-width:720px;text-align:center}
+  #viewer img{max-width:100%;max-height:75vh;border-radius:10px}
   .legend{font-size:12px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
   .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;background:var(--c)}
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:50;display:none}
 
-  /* print label */
+  /* print */
   #print-area{display:none}
   @media print{
     body > *:not(#print-area){display:none !important}
@@ -101,7 +107,7 @@
 </head>
 <body>
 <header>
-  <h1>📦 유통기한 관리</h1>
+  <h1>📦 Expiry Manager</h1>
   <span class="today" id="today"></span>
 </header>
 
@@ -109,19 +115,19 @@
   <div class="dash" id="dash"></div>
 
   <div class="toolbar">
-    <button class="primary" onclick="openEdit()">＋ 아이템 등록</button>
-    <button onclick="openScan('lookup')">📷 스캔 조회</button>
-    <input id="q" placeholder="상품명 / 바코드 / 위치 검색" oninput="render()">
-    <button onclick="openMenu()">☰ 메뉴</button>
+    <button class="primary" onclick="openEdit()">＋ Add Item</button>
+    <button onclick="openScan('lookup')">📷 Scan Lookup</button>
+    <input id="q" placeholder="Search name / barcode / location" oninput="render()">
+    <button onclick="openModal('menuModal')">☰ Menu</button>
   </div>
 
   <div class="legend">
-    <span style="--c:var(--green)">1년 초과</span>
-    <span style="--c:var(--yellow)">1년 이하</span>
-    <span style="--c:var(--orange)">6개월 이하</span>
-    <span style="--c:var(--red)">3개월 이하</span>
-    <span style="--c:var(--red)">마지막 달(깜빡임)</span>
-    <span style="--c:var(--black)">기한 지남</span>
+    <span style="--c:var(--green)">Over 1 year</span>
+    <span style="--c:var(--yellow)">≤ 1 year</span>
+    <span style="--c:var(--orange)">≤ 6 months</span>
+    <span style="--c:var(--red)">≤ 3 months</span>
+    <span style="--c:var(--red)">Final month (blinking)</span>
+    <span style="--c:var(--black)">Expired</span>
   </div>
   <div style="height:10px"></div>
 
@@ -131,46 +137,59 @@
 <!-- Add / Edit -->
 <div class="modal" id="editModal">
   <div class="box">
-    <h2 id="editTitle">아이템 등록</h2>
+    <h2 id="editTitle">Add Item</h2>
     <input type="hidden" id="f-id">
     <div class="row">
-      <label>바코드</label>
-      <div class="inline">
-        <input id="f-barcode" placeholder="스캔 또는 직접 입력" onchange="onBarcodeEntered()">
-        <button onclick="openScan('fill')">📷</button>
-        <button onclick="genBarcode()" title="바코드 없는 상품용">자동생성</button>
+      <label>Photo</label>
+      <div class="photo-box">
+        <div class="photo-prev" id="photoPrev" onclick="viewPhoto(pendingPhotoUrl())">No photo</div>
+        <div class="photo-btns">
+          <button onclick="document.getElementById('photoCam').click()">📸 Take Photo</button>
+          <button onclick="document.getElementById('photoFile').click()">🖼 Choose from Gallery</button>
+          <button id="btnRemovePhoto" onclick="setPendingPhoto(null)">✕ Remove Photo</button>
+        </div>
+        <input type="file" id="photoCam" accept="image/*" capture="environment" style="display:none" onchange="onPhotoPicked(this)">
+        <input type="file" id="photoFile" accept="image/*" style="display:none" onchange="onPhotoPicked(this)">
       </div>
     </div>
     <div class="row">
-      <label>상품명 *</label>
-      <input id="f-name" list="nameList" placeholder="예: 신라면 멀티팩">
+      <label>Barcode</label>
+      <div class="inline">
+        <input id="f-barcode" placeholder="Scan or type" onchange="onBarcodeEntered()">
+        <button onclick="openScan('fill')" title="Scan with camera">📷</button>
+        <button onclick="genBarcode()" title="For items without a barcode">Generate</button>
+      </div>
+    </div>
+    <div class="row">
+      <label>Item name *</label>
+      <input id="f-name" list="nameList" placeholder="e.g. Instant Noodles 5-pack">
       <datalist id="nameList"></datalist>
     </div>
     <div class="row">
-      <label>유효기간 *</label>
+      <label>Expiry date *</label>
       <div class="seg">
-        <button id="seg-day" onclick="setExpMode('day')">년-월-일</button>
-        <button id="seg-month" onclick="setExpMode('month')">년-월만 (EXP 03/2027 형태)</button>
+        <button id="seg-day" onclick="setExpMode('day')">Year-Month-Day</button>
+        <button id="seg-month" onclick="setExpMode('month')">Month only (e.g. EXP 03/2027)</button>
       </div>
       <input type="date" id="f-exp-day">
       <input type="month" id="f-exp-month" style="display:none">
     </div>
     <div class="row inline">
-      <div><label>수량</label><input type="number" id="f-qty" min="0" value="1"></div>
-      <div><label>위치</label><input id="f-loc" list="locList" placeholder="예: A-3 진열대"></div>
+      <div><label>Qty</label><input type="number" id="f-qty" min="0" value="1"></div>
+      <div><label>Location</label><input id="f-loc" list="locList" placeholder="e.g. Aisle A-3"></div>
       <datalist id="locList"></datalist>
     </div>
     <div class="row">
-      <label>메모</label>
-      <input id="f-memo" placeholder="선택">
+      <label>Note</label>
+      <input id="f-memo" placeholder="Optional">
     </div>
     <div class="barcode-box"><svg id="f-barcode-svg"></svg></div>
     <div class="actions">
-      <button class="danger" id="btnDelete" onclick="delItem()">삭제</button>
-      <button onclick="printLabels([currentEditId()])" id="btnPrint1">🏷 라벨 출력</button>
+      <button class="danger" id="btnDelete" onclick="delItem()">Delete</button>
+      <button onclick="printLabels([currentEditId()])" id="btnPrint1">🏷 Print Label</button>
       <span style="flex:1"></span>
-      <button onclick="closeModal('editModal')">취소</button>
-      <button class="primary" onclick="saveItem()">저장</button>
+      <button onclick="closeModal('editModal')">Cancel</button>
+      <button class="primary" onclick="saveItem()">Save</button>
     </div>
   </div>
 </div>
@@ -178,31 +197,39 @@
 <!-- Scanner -->
 <div class="modal" id="scanModal">
   <div class="box">
-    <h2>📷 바코드 스캔</h2>
+    <h2>📷 Scan Barcode</h2>
     <div id="reader"></div>
-    <p style="font-size:13px;color:var(--muted)">카메라에 바코드를 비춰 주세요. 카메라가 안 되면 아래에 직접 입력하세요.</p>
+    <p style="font-size:13px;color:var(--muted)">Point the camera at the barcode. If the camera doesn't work, type the number below.</p>
     <div class="inline">
-      <input id="manualCode" placeholder="바코드 번호 직접 입력">
-      <button class="primary" onclick="onScanned(document.getElementById('manualCode').value.trim())">확인</button>
+      <input id="manualCode" placeholder="Type barcode number">
+      <button class="primary" onclick="onScanned(document.getElementById('manualCode').value.trim())">OK</button>
     </div>
-    <div class="actions"><button onclick="closeScan()">닫기</button></div>
+    <div class="actions"><button onclick="closeScan()">Close</button></div>
   </div>
+</div>
+
+<!-- Photo viewer -->
+<div class="modal" id="viewer" onclick="closeModal('viewer')">
+  <div class="box"><img id="viewerImg" alt=""><div class="actions"><button>Close</button></div></div>
 </div>
 
 <!-- Menu -->
 <div class="modal" id="menuModal">
   <div class="box">
-    <h2>☰ 메뉴</h2>
+    <h2>☰ Menu</h2>
     <div style="display:grid;gap:8px">
-      <button onclick="printLabels(filtered().map(i=>i.id))">🏷 현재 목록 라벨 일괄 출력</button>
-      <button onclick="printReport()">🖨 현재 목록 보고서 출력</button>
-      <button onclick="exportCSV()">⬇ 엑셀(CSV)로 내보내기 / 백업</button>
-      <button onclick="document.getElementById('csvFile').click()">⬆ CSV 가져오기 / 복원</button>
+      <button onclick="printLabels(filtered().map(i=>i.id))">🏷 Print labels for current list</button>
+      <button onclick="printReport()">🖨 Print report of current list</button>
+      <button onclick="exportBackup()">💾 Full backup (with photos)</button>
+      <button onclick="document.getElementById('backupFile').click()">♻ Restore full backup</button>
+      <button onclick="exportCSV()">⬇ Export to Excel (CSV, no photos)</button>
+      <button onclick="document.getElementById('csvFile').click()">⬆ Import CSV</button>
+      <input type="file" id="backupFile" accept=".json" style="display:none" onchange="importBackup(this.files[0]);this.value=''">
       <input type="file" id="csvFile" accept=".csv" style="display:none" onchange="importCSV(this.files[0]);this.value=''">
-      <button onclick="loadSample()">🧪 샘플 데이터 넣기</button>
-      <button class="danger" onclick="clearAll()">전체 삭제</button>
+      <button onclick="loadSample()">🧪 Load sample data</button>
+      <button class="danger" onclick="clearAll()">Delete all</button>
     </div>
-    <div class="actions"><button onclick="closeModal('menuModal')">닫기</button></div>
+    <div class="actions"><button onclick="closeModal('menuModal')">Close</button></div>
   </div>
 </div>
 
@@ -210,7 +237,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-/* ================= Storage ================= */
+/* ================= Storage: items in localStorage, photos in IndexedDB ================= */
 const KEY='expiry-items-v1', PKEY='expiry-products-v1';
 function load(k,def){try{return JSON.parse(localStorage.getItem(k))||def;}catch(e){return def;}}
 let items=load(KEY,[]);
@@ -218,11 +245,59 @@ let products=load(PKEY,{}); // barcode -> name
 let filterLevel='all';
 function persist(){
   try{localStorage.setItem(KEY,JSON.stringify(items));localStorage.setItem(PKEY,JSON.stringify(products));}
-  catch(e){toast('⚠ 저장 실패: 이 브라우저에서는 데이터가 저장되지 않습니다');}
+  catch(e){toast('⚠ Save failed: this browser is not storing data');}
 }
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
+const photos=new Map(); // id -> dataURL (in-memory cache)
+let dbp=null;
+function db(){
+  if(!dbp) dbp=new Promise((res,rej)=>{
+    const r=indexedDB.open('expiry-photos',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('photos');
+    r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);
+  });
+  return dbp;
+}
+async function idb(mode,fn){
+  const d=await db();
+  return new Promise((res,rej)=>{
+    const tx=d.transaction('photos',mode),st=tx.objectStore('photos');
+    const req=fn(st);
+    tx.oncomplete=()=>res(req&&req.result); tx.onerror=()=>rej(tx.error);
+  });
+}
+const photoPut=(id,url)=>{photos.set(id,url);return idb('readwrite',s=>s.put(url,id));};
+const photoDel=id=>{photos.delete(id);return idb('readwrite',s=>s.delete(id));};
+const photoClear=()=>{photos.clear();return idb('readwrite',s=>s.clear());};
+async function loadPhotos(){
+  try{
+    const d=await db();
+    await new Promise(res=>{
+      const c=d.transaction('photos').objectStore('photos').openCursor();
+      c.onsuccess=()=>{const cur=c.result;if(cur){photos.set(cur.key,cur.value);cur.continue();}else res();};
+      c.onerror=()=>res();
+    });
+  }catch(e){console.warn('Photo storage unavailable',e);}
+}
+// Shrink a photo to max 800px JPEG so storage stays small
+function resizeImage(file,max=800,quality=0.75){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file),img=new Image();
+    img.onload=()=>{
+      const s=Math.min(1,max/Math.max(img.width,img.height));
+      const c=document.createElement('canvas');
+      c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',quality));
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('bad image'));};
+    img.src=url;
+  });
+}
+
 /* ================= Date & level logic ================= */
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function todayDate(){const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate());}
 function parseYMD(s){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);}
 function lastDayOfMonth(y,m){return new Date(y,m,0).getDate();} // m: 1-12
@@ -231,16 +306,15 @@ function addMonths(d,n){
   r.setDate(Math.min(d.getDate(),lastDayOfMonth(r.getFullYear(),r.getMonth()+1)));
   return r;
 }
-// Effective expiry date (month-only => last day of month)
-function expDate(it){return parseYMD(it.exp);}
+const expDate=it=>parseYMD(it.exp); // month-only items are stored as last day of month
 
 const LEVELS={
-  expired:{label:'기한 지남',order:0},
-  lastmonth:{label:'마지막 달',order:1},
-  red:{label:'3개월 이하',order:2},
-  orange:{label:'6개월 이하',order:3},
-  yellow:{label:'1년 이하',order:4},
-  green:{label:'1년 초과',order:5},
+  expired:{label:'Expired'},
+  lastmonth:{label:'Final month'},
+  red:{label:'≤ 3 months'},
+  orange:{label:'≤ 6 months'},
+  yellow:{label:'≤ 1 year'},
+  green:{label:'Over 1 year'},
 };
 function levelOf(it){
   const t=todayDate(), e=expDate(it);
@@ -254,20 +328,20 @@ function levelOf(it){
 function remainText(it){
   const t=todayDate(), e=expDate(it);
   const days=Math.round((e-t)/86400000);
-  if(days<0) return `${-days}일 지남`;
-  if(days===0) return '오늘 만료';
+  if(days<0) return `${-days}d ago`;
+  if(days===0) return 'Today';
   if(days<60) return `D-${days}`;
   let months=(e.getFullYear()-t.getFullYear())*12+(e.getMonth()-t.getMonth());
   if(e.getDate()<t.getDate()) months--;
-  if(months>=12){const y=Math.floor(months/12),m=months%12;return `${y}년${m?' '+m+'개월':''} 남음`;}
-  return `${months}개월 남음`;
+  if(months>=12){const y=Math.floor(months/12),m=months%12;return `${y}y${m?' '+m+'m':''} left`;}
+  return `${months} mo left`;
 }
 function fmtExp(it){
-  const [y,m,d]=it.exp.split('-');
-  return it.monthOnly?`${y}.${m} (월말)`:`${y}.${m}.${d}`;
+  const [y,m,d]=it.exp.split('-').map(Number);
+  return it.monthOnly?`${MON[m-1]} ${y} (EOM)`:`${MON[m-1]} ${d}, ${y}`;
 }
-function pad(n){return String(n).padStart(2,'0');}
-function ymd(d){return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;}
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 
 /* ================= Render ================= */
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -279,42 +353,37 @@ function filtered(){
     .sort((a,b)=>a.exp.localeCompare(b.exp)||a.name.localeCompare(b.name));
 }
 function render(){
-  const t=todayDate();
-  document.getElementById('today').textContent='오늘 '+ymd(t);
-  // dashboard
+  document.getElementById('today').textContent='Today '+fmtExp({exp:ymd(todayDate())});
   const counts={all:items.length};
   Object.keys(LEVELS).forEach(k=>counts[k]=0);
   items.forEach(it=>counts[levelOf(it)]++);
-  const tiles=[['all','전체'],['expired','기한 지남'],['lastmonth','마지막 달'],['red','3개월 이하'],['orange','6개월 이하'],['yellow','1년 이하'],['green','1년 초과']];
-  // 6 columns: merge 'all' as a button in the toolbar? keep 7 tiles in grid
-  document.getElementById('dash').style.gridTemplateColumns=window.innerWidth<700?'repeat(4,1fr)':'repeat(7,1fr)';
+  const tiles=[['all','All'],['expired','Expired'],['lastmonth','Final month'],['red','≤ 3 mo'],['orange','≤ 6 mo'],['yellow','≤ 1 yr'],['green','> 1 yr']];
   document.getElementById('dash').innerHTML=tiles.map(([k,l])=>
     `<div class="tile t-${k} ${filterLevel===k?'active':''}" onclick="setFilter('${k}')"><div class="n">${counts[k]}</div><div class="l">${l}</div></div>`).join('');
-  // list
   const list=filtered();
   document.getElementById('list').innerHTML=list.length?list.map(it=>{
-    const lv=levelOf(it);
+    const lv=levelOf(it),ph=photos.get(it.id);
     return `<div class="item lv-${lv}" onclick="openEdit('${it.id}')">
       <div class="bar"></div>
+      ${ph?`<div class="thumb"><img src="${ph}" alt="" onclick="event.stopPropagation();viewPhoto(photos.get('${it.id}'))"></div>`:''}
       <div class="body">
         <div class="name">${esc(it.name)}</div>
-        <div class="meta">${it.barcode?'▮▯ '+esc(it.barcode)+' · ':''}수량 ${esc(it.qty)}${it.loc?' · 📍'+esc(it.loc):''}${it.memo?' · '+esc(it.memo):''}</div>
+        <div class="meta">${it.barcode?'▮▯ '+esc(it.barcode)+' · ':''}Qty ${esc(it.qty)}${it.loc?' · 📍'+esc(it.loc):''}${it.memo?' · '+esc(it.memo):''}</div>
       </div>
       <div class="right">
         <div class="exp">${fmtExp(it)}</div>
         <div class="badge">${LEVELS[lv].label} · ${remainText(it)}</div>
       </div>
     </div>`;}).join('')
-    :`<div class="empty">${items.length?'조건에 맞는 아이템이 없습니다.':'등록된 아이템이 없습니다.<br>＋ 아이템 등록 또는 메뉴 → 샘플 데이터 넣기로 시작해 보세요.'}</div>`;
-  // datalists
+    :`<div class="empty">${items.length?'No items match.':'No items yet.<br>Tap ＋ Add Item, or Menu → Load sample data to try it out.'}</div>`;
   document.getElementById('nameList').innerHTML=[...new Set(items.map(i=>i.name))].map(n=>`<option value="${esc(n)}">`).join('');
   document.getElementById('locList').innerHTML=[...new Set(items.map(i=>i.loc).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('');
 }
 function setFilter(k){filterLevel=(filterLevel===k&&k!=='all')?'all':k;render();}
-window.addEventListener('resize',render);
 
 /* ================= Edit ================= */
 let expMode='day';
+let pendingPhoto; // undefined = unchanged, null = remove, string = new photo
 function setExpMode(m){
   expMode=m;
   document.getElementById('seg-day').classList.toggle('on',m==='day');
@@ -322,10 +391,25 @@ function setExpMode(m){
   document.getElementById('f-exp-day').style.display=m==='day'?'':'none';
   document.getElementById('f-exp-month').style.display=m==='month'?'':'none';
 }
-function currentEditId(){return document.getElementById('f-id').value;}
+const currentEditId=()=>document.getElementById('f-id').value;
+function pendingPhotoUrl(){return pendingPhoto===undefined?photos.get(currentEditId()):pendingPhoto;}
+function setPendingPhoto(v){pendingPhoto=v;drawPhotoPreview();}
+function drawPhotoPreview(){
+  const url=pendingPhotoUrl(),box=document.getElementById('photoPrev');
+  box.innerHTML=url?`<img src="${url}" alt="">`:'No photo';
+  document.getElementById('btnRemovePhoto').style.display=url?'':'none';
+}
+async function onPhotoPicked(input){
+  const f=input.files[0];input.value='';
+  if(!f)return;
+  try{setPendingPhoto(await resizeImage(f));}catch(e){toast('Could not read that image');}
+}
+function viewPhoto(url){if(!url)return;document.getElementById('viewerImg').src=url;openModal('viewer');}
+
 function openEdit(id,presetBarcode){
   const it=id?items.find(i=>i.id===id):null;
-  document.getElementById('editTitle').textContent=it?'아이템 수정':'아이템 등록';
+  pendingPhoto=undefined;
+  document.getElementById('editTitle').textContent=it?'Edit Item':'Add Item';
   document.getElementById('f-id').value=it?it.id:'';
   document.getElementById('f-barcode').value=it?it.barcode:(presetBarcode||'');
   document.getElementById('f-name').value=it?it.name:(presetBarcode&&products[presetBarcode]||'');
@@ -337,9 +421,9 @@ function openEdit(id,presetBarcode){
   document.getElementById('f-exp-month').value=it&&it.monthOnly?it.exp.slice(0,7):'';
   document.getElementById('btnDelete').style.display=it?'':'none';
   document.getElementById('btnPrint1').style.display=it?'':'none';
+  drawPhotoPreview();
   drawBarcode(document.getElementById('f-barcode-svg'),document.getElementById('f-barcode').value);
   openModal('editModal');
-  setTimeout(()=>document.getElementById(presetBarcode&&products[presetBarcode]?'f-exp-day':'f-name').focus(),50);
 }
 function onBarcodeEntered(){
   const b=document.getElementById('f-barcode').value.trim();
@@ -348,22 +432,22 @@ function onBarcodeEntered(){
   drawBarcode(document.getElementById('f-barcode-svg'),b);
 }
 function genBarcode(){
-  // Internal store code: 2xxxxxxxxxxxC (EAN-13 in-store prefix "2")
+  // In-store EAN-13 (prefix "2") with valid check digit
   let body='2'+String(Date.now()).slice(-11);
   let sum=0;for(let i=0;i<12;i++)sum+=Number(body[i])*(i%2?3:1);
   body+=(10-sum%10)%10;
   document.getElementById('f-barcode').value=body;
   onBarcodeEntered();
 }
-function saveItem(){
+async function saveItem(){
   const name=document.getElementById('f-name').value.trim();
   let exp,monthOnly=expMode==='month';
   if(monthOnly){
     const v=document.getElementById('f-exp-month').value;
     if(v){const [y,m]=v.split('-').map(Number);exp=`${y}-${pad(m)}-${pad(lastDayOfMonth(y,m))}`;}
   }else exp=document.getElementById('f-exp-day').value;
-  if(!name) return toast('상품명을 입력하세요');
-  if(!exp) return toast('유효기간을 입력하세요');
+  if(!name) return toast('Enter an item name');
+  if(!exp) return toast('Enter an expiry date');
   const data={
     name,exp,monthOnly,
     barcode:document.getElementById('f-barcode').value.trim(),
@@ -371,17 +455,25 @@ function saveItem(){
     loc:document.getElementById('f-loc').value.trim(),
     memo:document.getElementById('f-memo').value.trim(),
   };
-  const id=currentEditId();
+  let id=currentEditId();
   if(id) Object.assign(items.find(i=>i.id===id),data);
-  else items.push({id:uid(),created:ymd(new Date()),...data});
+  else{id=uid();items.push({id,created:ymd(new Date()),...data});}
   if(data.barcode) products[data.barcode]=name;
-  persist();closeModal('editModal');render();toast(id?'수정했습니다':'등록했습니다');
+  persist();
+  try{
+    if(typeof pendingPhoto==='string') await photoPut(id,pendingPhoto);
+    else if(pendingPhoto===null) await photoDel(id);
+  }catch(e){toast('⚠ Photo could not be saved');}
+  const wasEdit=!!currentEditId();
+  closeModal('editModal');render();toast(wasEdit?'Updated':'Added');
 }
-function delItem(){
+async function delItem(){
   const id=currentEditId();if(!id)return;
   const it=items.find(i=>i.id===id);
-  if(!confirm(`"${it.name}" (${fmtExp(it)}) 을(를) 삭제할까요?`))return;
-  items=items.filter(i=>i.id!==id);persist();closeModal('editModal');render();toast('삭제했습니다');
+  if(!confirm(`Delete "${it.name}" (${fmtExp(it)})?`))return;
+  items=items.filter(i=>i.id!==id);persist();
+  try{await photoDel(id);}catch(e){}
+  closeModal('editModal');render();toast('Deleted');
 }
 
 /* ================= Barcode drawing ================= */
@@ -393,9 +485,8 @@ function isValidEAN13(c){
 function drawBarcode(svg,code){
   svg.innerHTML='';
   if(!code||typeof JsBarcode==='undefined')return;
-  try{
-    JsBarcode(svg,code,{format:isValidEAN13(code)?'EAN13':'CODE128',height:50,fontSize:14,margin:4,width:2});
-  }catch(e){svg.innerHTML='';}
+  try{JsBarcode(svg,code,{format:isValidEAN13(code)?'EAN13':'CODE128',height:50,fontSize:14,margin:4,width:2});}
+  catch(e){svg.innerHTML='';}
 }
 
 /* ================= Scanner ================= */
@@ -403,16 +494,13 @@ let scanner=null,scanPurpose='fill',scanLock=false;
 function openScan(purpose){
   scanPurpose=purpose;scanLock=false;
   document.getElementById('manualCode').value='';
+  document.getElementById('reader').innerHTML='';
   openModal('scanModal');
-  if(typeof Html5Qrcode==='undefined'){document.getElementById('reader').textContent='스캐너를 불러오지 못했습니다 (인터넷 연결 확인).';return;}
-  scanner=new Html5Qrcode('reader',{formatsToSupport:[
-    Html5QrcodeSupportedFormats.EAN_13,Html5QrcodeSupportedFormats.EAN_8,
-    Html5QrcodeSupportedFormats.UPC_A,Html5QrcodeSupportedFormats.UPC_E,
-    Html5QrcodeSupportedFormats.CODE_128,Html5QrcodeSupportedFormats.CODE_39,
-    Html5QrcodeSupportedFormats.QR_CODE]});
-  scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:140}},
-    code=>onScanned(code),()=>{})
-    .catch(err=>{document.getElementById('reader').innerHTML='<p style="color:#b91c1c;font-size:13px">카메라를 열 수 없습니다. 카메라 권한을 허용하거나, 아래에 번호를 직접 입력하세요.<br>(휴대폰에서는 https 주소로 열어야 카메라가 동작합니다)</p>';});
+  if(typeof Html5Qrcode==='undefined'){document.getElementById('reader').textContent='Scanner failed to load (check internet connection).';return;}
+  const F=Html5QrcodeSupportedFormats;
+  scanner=new Html5Qrcode('reader',{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128,F.CODE_39,F.QR_CODE]});
+  scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:140}},code=>onScanned(code),()=>{})
+    .catch(()=>{document.getElementById('reader').innerHTML='<p style="color:#b91c1c;font-size:13px">Cannot open the camera. Allow camera permission, or type the number below.<br>(On phones the page must be opened from an https address.)</p>';});
 }
 async function closeScan(){
   if(scanner){try{if(scanner.isScanning)await scanner.stop();scanner.clear();}catch(e){} scanner=null;}
@@ -427,49 +515,70 @@ async function onScanned(code){
     if(products[code]) document.getElementById('f-name').value=products[code];
   }else{
     const hits=items.filter(i=>i.barcode===code);
-    if(hits.length){document.getElementById('q').value=code;filterLevel='all';render();toast(`${hits.length}건 찾았습니다`);}
-    else if(confirm(`바코드 ${code} 로 등록된 아이템이 없습니다.\n새로 등록할까요?`)) openEdit(null,code);
+    if(hits.length){document.getElementById('q').value=code;filterLevel='all';render();toast(`Found ${hits.length}`);}
+    else if(confirm(`No item with barcode ${code}.\nAdd it now?`)) openEdit(null,code);
   }
 }
 
 /* ================= Modal / toast ================= */
 function openModal(id){document.getElementById(id).classList.add('open');}
 function closeModal(id){document.getElementById(id).classList.remove('open');}
-function openMenu(){openModal('menuModal');}
 let toastT;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',2000);}
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeScan();['editModal','menuModal'].forEach(closeModal);}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeScan();['editModal','menuModal','viewer'].forEach(closeModal);}});
 
 /* ================= Print ================= */
 function printLabels(ids){
   const list=ids.map(id=>items.find(i=>i.id===id)).filter(Boolean);
-  if(!list.length)return toast('출력할 아이템이 없습니다');
-  const area=document.getElementById('print-area');
-  area.innerHTML=list.map((it,i)=>`<div class="label"><div class="ln">${esc(it.name)}</div>${it.barcode?`<svg id="pl${i}"></svg>`:''}<div class="le">EXP ${fmtExp(it)}</div></div>`).join('');
+  if(!list.length)return toast('Nothing to print');
+  document.getElementById('print-area').innerHTML=list.map((it,i)=>`<div class="label"><div class="ln">${esc(it.name)}</div>${it.barcode?`<svg id="pl${i}"></svg>`:''}<div class="le">EXP ${fmtExp(it)}</div></div>`).join('');
   list.forEach((it,i)=>{if(it.barcode)drawBarcode(document.getElementById('pl'+i),it.barcode);});
   closeModal('menuModal');
   setTimeout(()=>window.print(),100);
 }
 function printReport(){
   const list=filtered();
-  const area=document.getElementById('print-area');
-  area.innerHTML=`<h2 style="font-family:sans-serif">유통기한 보고서 (${ymd(todayDate())})</h2>
+  document.getElementById('print-area').innerHTML=`<h2 style="font-family:sans-serif">Expiry Report (${fmtExp({exp:ymd(todayDate())})})</h2>
   <table border="1" cellspacing="0" cellpadding="4" style="font-family:sans-serif;font-size:10pt;border-collapse:collapse;width:100%">
-  <tr><th>상태</th><th>상품명</th><th>바코드</th><th>유효기간</th><th>남은기간</th><th>수량</th><th>위치</th></tr>
+  <tr><th>Status</th><th>Item</th><th>Barcode</th><th>Expiry</th><th>Remaining</th><th>Qty</th><th>Location</th></tr>
   ${list.map(it=>{const lv=levelOf(it);return `<tr><td>${LEVELS[lv].label}</td><td>${esc(it.name)}</td><td>${esc(it.barcode)}</td><td>${fmtExp(it)}</td><td>${remainText(it)}</td><td>${esc(it.qty)}</td><td>${esc(it.loc)}</td></tr>`}).join('')}
   </table>`;
   closeModal('menuModal');
   setTimeout(()=>window.print(),100);
 }
 
+/* ================= Backup (JSON with photos) ================= */
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}
+function exportBackup(){
+  const data={app:'expiry-manager',version:1,exported:new Date().toISOString(),items,products,photos:Object.fromEntries(photos)};
+  download(new Blob([JSON.stringify(data)],{type:'application/json'}),`expiry-backup_${ymd(new Date())}.json`);
+  toast('Backup file saved');
+}
+function importBackup(file){
+  if(!file)return;
+  const r=new FileReader();
+  r.onload=async()=>{
+    let data;try{data=JSON.parse(r.result);}catch(e){return toast('Not a valid backup file');}
+    if(!data||!Array.isArray(data.items))return toast('Not a valid backup file');
+    const byId=new Map(items.map(i=>[i.id,i]));
+    data.items.forEach(i=>{if(i&&i.id&&i.name&&i.exp)byId.set(i.id,i);});
+    items=[...byId.values()];
+    Object.assign(products,data.products||{});
+    persist();
+    let n=0;for(const [id,url] of Object.entries(data.photos||{})){try{await photoPut(id,url);n++;}catch(e){}}
+    render();closeModal('menuModal');toast(`Restored ${data.items.length} items, ${n} photos`);
+  };
+  r.readAsText(file,'utf-8');
+}
+
 /* ================= CSV ================= */
 const COLS=['name','barcode','exp','monthOnly','qty','loc','memo','created'];
-const COLS_KO=['상품명','바코드','유효기간','월단위','수량','위치','메모','등록일'];
+const COLS_EN=['Item','Barcode','Expiry','MonthOnly','Qty','Location','Note','Added'];
+const COLS_KO=['상품명','바코드','유효기간','월단위','수량','위치','메모','등록일']; // accepted on import
 function csvCell(v){v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
 function exportCSV(){
-  const rows=[COLS_KO.join(',')].concat(items.map(it=>COLS.map(c=>c==='barcode'&&it.barcode?csvCell('="'+it.barcode+'"'):csvCell(c==='monthOnly'?(it.monthOnly?'Y':''):it[c])).join(',')));
-  const blob=new Blob(['﻿'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`유통기한_${ymd(new Date())}.csv`;a.click();
-  toast('CSV 파일을 저장했습니다');
+  const rows=[COLS_EN.join(',')].concat(items.map(it=>COLS.map(c=>c==='barcode'&&it.barcode?csvCell('="'+it.barcode+'"'):csvCell(c==='monthOnly'?(it.monthOnly?'Y':''):it[c])).join(',')));
+  download(new Blob(['﻿'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'}),`expiry_${ymd(new Date())}.csv`);
+  toast('CSV saved');
 }
 function parseCSV(text){
   const rows=[];let row=[],cell='',q=false;
@@ -484,8 +593,10 @@ function parseCSV(text){
 function normDate(s,monthOnly){
   s=s.trim().replace(/[./]/g,'-');
   let m=s.match(/^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/);
+  if(!m){const mm=s.match(/^(\d{1,2})-(\d{4})$/);if(mm)m=[s,mm[2],mm[1]];} // 03/2027
   if(!m)return null;
   const y=+m[1],mo=+m[2];
+  if(mo<1||mo>12)return null;
   const d=m[3]&&!monthOnly?+m[3]:lastDayOfMonth(y,mo);
   return {exp:`${y}-${pad(mo)}-${pad(d)}`,monthOnly:monthOnly||!m[3]};
 }
@@ -494,9 +605,9 @@ function importCSV(file){
   const r=new FileReader();
   r.onload=()=>{
     const rows=parseCSV(r.result.replace(/^﻿/,'')).filter(x=>x.some(v=>v.trim()));
-    if(rows.length<2)return toast('데이터가 없습니다');
-    const head=rows[0].map(h=>h.trim());
-    const idx=c=>{let i=head.indexOf(COLS_KO[COLS.indexOf(c)]);return i<0?head.indexOf(c):i;};
+    if(rows.length<2)return toast('No data found');
+    const head=rows[0].map(h=>h.trim().toLowerCase());
+    const idx=c=>{const k=COLS.indexOf(c);for(const h of [COLS_EN[k],COLS_KO[k],c]){const i=head.indexOf(h.toLowerCase());if(i>=0)return i;}return -1;};
     let added=0,skipped=0;
     rows.slice(1).forEach(cells=>{
       const get=c=>{const i=idx(c);return i<0?'':(cells[i]||'').trim();};
@@ -507,39 +618,40 @@ function importCSV(file){
       if(barcode)products[barcode]=name;added++;
     });
     persist();render();closeModal('menuModal');
-    toast(`${added}건 가져옴${skipped?`, ${skipped}건 건너뜀`:''}`);
+    toast(`Imported ${added}${skipped?`, skipped ${skipped}`:''}`);
   };
   r.readAsText(file,'utf-8');
 }
 
 /* ================= Misc ================= */
-function clearAll(){
-  if(!items.length)return toast('삭제할 데이터가 없습니다');
-  if(!confirm(`전체 ${items.length}건을 삭제합니다. 되돌릴 수 없습니다.\n먼저 CSV로 백업하는 것을 권장합니다. 계속할까요?`))return;
-  items=[];persist();render();closeModal('menuModal');toast('전체 삭제했습니다');
+async function clearAll(){
+  if(!items.length)return toast('Nothing to delete');
+  if(!confirm(`Delete all ${items.length} items and their photos? This cannot be undone.\nMaking a full backup first is recommended. Continue?`))return;
+  items=[];persist();try{await photoClear();}catch(e){}
+  render();closeModal('menuModal');toast('All items deleted');
 }
 function loadSample(){
   const t=todayDate(),add=(m,d=0)=>{const x=addMonths(t,m);x.setDate(x.getDate()+d);return ymd(x);};
   const lastThis=`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(lastDayOfMonth(t.getFullYear(),t.getMonth()+1))}`;
   const s=[
-    ['우유 1L','8801115114154',add(0,-3),false,6,'냉장 1'],
-    ['요거트 4입','8801115220012',lastThis,true,10,'냉장 2'],
-    ['식빵','8801068300123',add(1,10),false,8,'B-1'],
-    ['참치캔 3입','8801047121234',add(5),false,24,'C-2'],
-    ['라면 멀티팩','8801043014809',add(9),true,30,'A-3'],
-    ['생수 2L x6','8801094051234',add(18),false,15,'창고'],
+    ['Milk 1L','8801115114154',add(0,-3),false,6,'Fridge 1'],
+    ['Yogurt 4-pack','8801115220012',lastThis,true,10,'Fridge 2'],
+    ['White Bread','8801068300123',add(1,10),false,8,'B-1'],
+    ['Canned Tuna 3-pack','8801047121234',add(5),false,24,'C-2'],
+    ['Instant Noodles 5-pack','8801043014809',add(9),true,30,'A-3'],
+    ['Water 2L x6','8801094051234',add(18),false,15,'Storage'],
   ];
   s.forEach(([name,barcode,exp,monthOnly,qty,loc])=>{
     let e=exp;if(monthOnly){const [y,m]=exp.split('-').map(Number);e=`${y}-${pad(m)}-${pad(lastDayOfMonth(y,m))}`;}
-    items.push({id:uid(),name,barcode,exp:e,monthOnly,qty,loc,memo:'샘플',created:ymd(new Date())});
+    items.push({id:uid(),name,barcode,exp:e,monthOnly,qty,loc,memo:'Sample',created:ymd(new Date())});
     products[barcode]=name;
   });
-  persist();render();closeModal('menuModal');toast('샘플 6건을 넣었습니다');
+  persist();render();closeModal('menuModal');toast('Added 6 sample items');
 }
 
 render();
-// Re-evaluate colors when the date changes (app left open overnight)
-setInterval(render,60*60*1000);
+loadPhotos().then(render);
+setInterval(render,60*60*1000); // refresh colors if left open overnight
 </script>
 </body>
 </html>
