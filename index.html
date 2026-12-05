@@ -81,8 +81,6 @@
   .seg button{flex:1;padding:6px}
   .seg button.on{background:#1f2937;color:#fff}
   #reader{width:100%;min-height:60px}
-  .barcode-box{text-align:center;margin:8px 0}
-  .barcode-box svg{max-width:100%;height:auto}
   .photo-box{display:flex;gap:10px;align-items:center}
   .photo-prev{width:96px;height:96px;border-radius:10px;border:2px dashed #d1d5db;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;text-align:center;overflow:hidden;flex:none;cursor:pointer;background:#fafafa}
   .photo-prev img{width:100%;height:100%;object-fit:cover}
@@ -183,7 +181,6 @@
       <label>Note</label>
       <input id="f-memo" placeholder="Optional">
     </div>
-    <div class="barcode-box"><svg id="f-barcode-svg"></svg></div>
     <div class="actions">
       <button class="danger" id="btnDelete" onclick="delItem()">Delete</button>
       <button onclick="printLabels([currentEditId()])" id="btnPrint1">🏷 Print Label</button>
@@ -422,14 +419,12 @@ function openEdit(id,presetBarcode){
   document.getElementById('btnDelete').style.display=it?'':'none';
   document.getElementById('btnPrint1').style.display=it?'':'none';
   drawPhotoPreview();
-  drawBarcode(document.getElementById('f-barcode-svg'),document.getElementById('f-barcode').value);
   openModal('editModal');
 }
 function onBarcodeEntered(){
   const b=document.getElementById('f-barcode').value.trim();
   const n=document.getElementById('f-name');
   if(b&&products[b]&&!n.value) n.value=products[b];
-  drawBarcode(document.getElementById('f-barcode-svg'),b);
 }
 function genBarcode(){
   // In-store EAN-13 (prefix "2") with valid check digit
