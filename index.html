@@ -158,7 +158,6 @@
       <div class="inline">
         <input id="f-barcode" placeholder="Scan or type" onchange="onBarcodeEntered()">
         <button onclick="openScan('fill')" title="Scan with camera">📷</button>
-        <button onclick="genBarcode()" title="For items without a barcode">Generate</button>
       </div>
     </div>
     <div class="row">
@@ -425,14 +424,6 @@ function onBarcodeEntered(){
   const b=document.getElementById('f-barcode').value.trim();
   const n=document.getElementById('f-name');
   if(b&&products[b]&&!n.value) n.value=products[b];
-}
-function genBarcode(){
-  // In-store EAN-13 (prefix "2") with valid check digit
-  let body='2'+String(Date.now()).slice(-11);
-  let sum=0;for(let i=0;i<12;i++)sum+=Number(body[i])*(i%2?3:1);
-  body+=(10-sum%10)%10;
-  document.getElementById('f-barcode').value=body;
-  onBarcodeEntered();
 }
 async function saveItem(){
   const name=document.getElementById('f-name').value.trim();
